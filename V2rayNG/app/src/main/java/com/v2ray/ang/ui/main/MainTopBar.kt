@@ -34,7 +34,7 @@ import com.v2ray.ang.R
 import com.v2ray.ang.ui.compose.AppTopBar
 import com.v2ray.ang.ui.compose.verticalScrollbar
 
-private const val ACCOUNT_URL = "https://kabinet.zazyvip.site"
+private const val ACCOUNT_URL = "https://zaizyvpn.zazyvip.site"
 private const val TELEGRAM_URL = "https://t.me/XControlBot_bot"
 
 internal val ZaizyBrandTextStyle = TextStyle(
