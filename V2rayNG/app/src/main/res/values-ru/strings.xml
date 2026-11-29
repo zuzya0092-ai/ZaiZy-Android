@@ -583,4 +583,10 @@
     <string name="zaizy_confirm_paste">Вы действительно хотите вставить?</string>
     <string name="zaizy_paste">Вставить</string>
     <string name="zaizy_account">Личный кабинет</string>
+    <string name="zaizy_connect">Подключить</string>
+    <string name="zaizy_disconnect">Отключить</string>
+    <string name="zaizy_servers">Серверы</string>
+    <string name="zaizy_no_servers">Добавьте подписку или сервер</string>
+    <string name="zaizy_import_clipboard">Из буфера</string>
+    <string name="zaizy_import_qr">QR-код</string>
 </resources>

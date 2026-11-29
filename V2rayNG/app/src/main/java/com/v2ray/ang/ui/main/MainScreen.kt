@@ -5,7 +5,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -14,9 +15,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -30,7 +32,6 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -42,16 +43,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.ProfileItem
-import com.v2ray.ang.ui.compose.LocalDarkTheme
 import com.v2ray.ang.ui.compose.QRCodeDialog
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -61,6 +59,17 @@ import java.util.Locale
 
 @Composable
 fun MainScreen(
+    mainViewModel: MainViewModel,
+    onAction: (MainAction) -> Unit,
+    onNavigate: (MainDestination) -> Unit,
+) {
+    MaterialTheme(colorScheme = JuniperColors) {
+        JuniperMainScreen(mainViewModel, onAction, onNavigate)
+    }
+}
+
+@Composable
+private fun JuniperMainScreen(
     mainViewModel: MainViewModel,
     onAction: (MainAction) -> Unit,
     onNavigate: (MainDestination) -> Unit,
@@ -119,8 +128,6 @@ fun MainScreen(
     }
 
     val latestGroups by rememberUpdatedState(groups)
-    // Height of the floating connection bar, so the server lists can scroll clear of it.
-    var bottomBarHeightPx by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.settledPage }
@@ -239,112 +246,112 @@ fun MainScreen(
             },
             floatingActionButton = {},
         ) { innerPadding ->
-            val layoutDirection = LocalLayoutDirection.current
-            val bottomBarHeight = with(LocalDensity.current) { bottomBarHeightPx.toDp() }
-
-            Box(Modifier.fillMaxSize()) {
-                androidx.compose.foundation.Image(
-                    painter = androidx.compose.ui.res.painterResource(com.v2ray.ang.R.drawable.zaizy_city),
-                    contentDescription = null,
-                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
+            val compact = LocalConfiguration.current.screenHeightDp < 630
+            val statusColor = if (isRunning) JuniperConnected else JuniperColors.onSurfaceVariant
+            Column(
+                modifier = Modifier.fillMaxSize().padding(innerPadding)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                JuniperPowerButton(
+                    running = isRunning,
+                    diameter = if (compact) 112.dp else 142.dp,
+                    onClick = { onAction(MainAction.ToggleService) }
                 )
-            if (groups.isNotEmpty()) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        // No bottom padding: the lists run behind the floating connection bar.
-                        .padding(
-                            start = innerPadding.calculateStartPadding(layoutDirection),
-                            top = innerPadding.calculateTopPadding(),
-                            end = innerPadding.calculateEndPadding(layoutDirection)
-                        )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(
-                        modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        VpnShield(
-                            isRunning = isRunning,
-                            onClick = { onAction(MainAction.ToggleService) },
-                            modifier = Modifier.size(
-                                if (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 630) 142.dp else 204.dp
-                            )
-                        )
-                        Text(
-                            text = if (uiState.status == MainStatus.Connected) {
-                                connectedStatusText(uiState.sessionStartedAt)
-                            } else {
-                                displayText
-                            },
-                            style = MaterialTheme.typography.bodyLarge.merge(ZaizyBrandTextStyle),
-                            modifier = Modifier.background(androidx.compose.ui.graphics.Color(0xD9121932),
-                                androidx.compose.foundation.shape.CircleShape).padding(horizontal = 12.dp, vertical = 3.dp))
-                    }
-                    HorizontalPager(
-                        state = pagerState,
-                        modifier = Modifier.fillMaxSize(),
-                        userScrollEnabled = true,
-                        beyondViewportPageCount = 1,
-                        key = { page -> groups.getOrNull(page)?.id ?: "group-page-$page" }
-                    ) { page ->
-                        val group = groups.getOrNull(page) ?: return@HorizontalPager
+                    Box(Modifier.size(6.dp).background(statusColor, CircleShape))
+                    Text(
+                        text = if (uiState.status == MainStatus.Connected) {
+                            connectedStatusText(uiState.sessionStartedAt)
+                        } else {
+                            displayText
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = statusColor
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f).fillMaxWidth()
+                        .background(JuniperColors.surfaceContainerHigh, RoundedCornerShape(17.dp))
+                        .padding(top = 10.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.zaizy_servers),
+                        style = MaterialTheme.typography.titleLarge.merge(ZaizyBrandTextStyle)
+                            .copy(color = JuniperColors.onSurface),
+                        modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 7.dp)
+                    )
+                    if (groups.isNotEmpty()) {
+                        HorizontalPager(
+                            state = pagerState,
+                            modifier = Modifier.weight(1f),
+                            userScrollEnabled = true,
+                            beyondViewportPageCount = 1,
+                            key = { page -> groups.getOrNull(page)?.id ?: "group-page-$page" }
+                        ) { page ->
+                            val group = groups.getOrNull(page) ?: return@HorizontalPager
 
-                        GroupPagerPage(
-                            groupId = group.id,
-                            mainViewModel = mainViewModel,
-                            selectedGuid = selectedGuid,
-                            locateTarget = uiState.locateTarget,
-                            doubleColumnDisplay = doubleColumnDisplay,
-                            searchQuery = searchQuery,
-                            lazyListStates = lazyListStates,
-                            lazyGridStates = lazyGridStates,
-                            onSelectServer = { guid -> onAction(MainAction.SelectServer(guid)) },
-                            onEditServer = { guid, profile -> onAction(MainAction.EditServer(guid, profile)) },
-                            onShareServer = { guid, profile ->
-                                shareTarget = Triple(guid, profile, false)
-                            },
-                            onMoreServer = { guid, profile ->
-                                shareTarget = Triple(guid, profile, true)
-                            },
-                            onRemoveServer = removeServer,
-                            usageInfo = group.usageInfo,
-                            groupTitle = group.remarks,
-                            onOpenLink = { url -> onAction(MainAction.OpenSubscriptionLink(url)) },
-                            contentPadding = PaddingValues(
-                                start = 0.dp,
-                                top = 0.dp,
-                                end = 0.dp,
-                                bottom = bottomBarHeight + 8.dp
+                            GroupPagerPage(
+                                groupId = group.id,
+                                mainViewModel = mainViewModel,
+                                selectedGuid = selectedGuid,
+                                locateTarget = uiState.locateTarget,
+                                doubleColumnDisplay = doubleColumnDisplay,
+                                searchQuery = searchQuery,
+                                lazyListStates = lazyListStates,
+                                lazyGridStates = lazyGridStates,
+                                onSelectServer = { guid -> onAction(MainAction.SelectServer(guid)) },
+                                onEditServer = { guid, profile -> onAction(MainAction.EditServer(guid, profile)) },
+                                onShareServer = { guid, profile ->
+                                    shareTarget = Triple(guid, profile, false)
+                                },
+                                onMoreServer = { guid, profile ->
+                                    shareTarget = Triple(guid, profile, true)
+                                },
+                                onRemoveServer = removeServer,
+                                usageInfo = group.usageInfo,
+                                groupTitle = group.remarks,
+                                onOpenLink = { url -> onAction(MainAction.OpenSubscriptionLink(url)) },
+                                contentPadding = PaddingValues(bottom = 6.dp)
                             )
+                        }
+                    } else {
+                        Text(
+                            text = stringResource(R.string.zaizy_no_servers),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            color = JuniperColors.onSurfaceVariant
                         )
                     }
                 }
-            }
-            Row(
-                modifier = Modifier.align(Alignment.BottomCenter)
-                    .padding(bottom = innerPadding.calculateBottomPadding())
-                    .onSizeChanged { bottomBarHeightPx = it.height },
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                val colors = ButtonDefaults.buttonColors(
-                    containerColor = SubscriptionMint.copy(alpha = 0.34f),
-                    contentColor = Color.White
-                )
-                val border = BorderStroke(0.5.dp, SubscriptionMint.copy(alpha = 0.70f))
-                Button(
-                    onClick = { confirmClipboardImport = true },
-                    shape = MaterialTheme.shapes.medium,
-                    colors = colors,
-                    border = border
-                ) { Text("Из буфера") }
-                Button(
-                    onClick = { onAction(MainAction.ImportQRcode) },
-                    shape = MaterialTheme.shapes.medium,
-                    colors = colors,
-                    border = border
-                ) { Text("QR-код") }
-            }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val border = BorderStroke(1.dp, JuniperColors.outlineVariant)
+                    val colors = ButtonDefaults.outlinedButtonColors(contentColor = JuniperColors.onSurface)
+                    val padding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
+                    OutlinedButton(
+                        onClick = { confirmClipboardImport = true },
+                        modifier = Modifier.weight(1f),
+                        border = border,
+                        colors = colors,
+                        contentPadding = padding
+                    ) {
+                        Icon(painterResource(R.drawable.ic_copy), contentDescription = null, modifier = Modifier.size(15.dp))
+                        Text(stringResource(R.string.zaizy_import_clipboard), modifier = Modifier.padding(start = 6.dp))
+                    }
+                    OutlinedButton(
+                        onClick = { onAction(MainAction.ImportQRcode) },
+                        modifier = Modifier.weight(1f),
+                        border = border,
+                        colors = colors,
+                        contentPadding = padding
+                    ) {
+                        Icon(painterResource(R.drawable.ic_scan_24dp), contentDescription = null, modifier = Modifier.size(15.dp))
+                        Text(stringResource(R.string.zaizy_import_qr), modifier = Modifier.padding(start = 6.dp))
+                    }
+                }
             }
         }
     }

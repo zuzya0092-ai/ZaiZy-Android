@@ -580,4 +580,10 @@
     <string name="zaizy_confirm_paste">Do you want to paste from the clipboard?</string>
     <string name="zaizy_paste">Paste</string>
     <string name="zaizy_account">Account</string>
+    <string name="zaizy_connect">Connect</string>
+    <string name="zaizy_disconnect">Disconnect</string>
+    <string name="zaizy_servers">Servers</string>
+    <string name="zaizy_no_servers">Add a subscription or server</string>
+    <string name="zaizy_import_clipboard">From clipboard</string>
+    <string name="zaizy_import_qr">QR code</string>
 </resources>

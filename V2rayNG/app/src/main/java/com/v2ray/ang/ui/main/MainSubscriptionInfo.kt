@@ -38,7 +38,6 @@ import com.v2ray.ang.util.Utils
 private const val MILLIS_PER_SECOND = 1000L
 private const val EXPIRY_DATE_PATTERN = "yyyy-MM-dd"
 private const val NO_EXPIRY_SYMBOL = "\u221E"
-internal val SubscriptionMint = androidx.compose.ui.graphics.Color(0xFF53E995)
 
 /** Locale-neutral values the subscription information box renders. */
 internal data class SubscriptionInfoUiModel(
@@ -103,9 +102,9 @@ internal fun SubscriptionInfoCard(
             .padding(horizontal = 12.dp, vertical = 4.dp),
         shape = MaterialTheme.shapes.medium,
 
-        color = SubscriptionMint.copy(alpha = 0.39f),
+        color = JuniperColors.surfaceContainerHighest,
         contentColor = androidx.compose.ui.graphics.Color.White,
-        border = BorderStroke(0.5.dp, SubscriptionMint.copy(alpha = 0.70f)),
+        border = BorderStroke(0.5.dp, JuniperColors.outlineVariant),
     ) {
         Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 2.dp, bottom = 10.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
