@@ -201,6 +201,7 @@ object AngConfigManager {
             }
             if (countSub > 0) {
                 updateConfigViaSubAll()
+                SubscriptionUpdater.sync()
             }
 
             count to countSub
@@ -462,7 +463,7 @@ object AngConfigManager {
      * @param it The subscription item.
      * @return Subscription update result.
      */
-    fun updateConfigViaSub(it: SubscriptionCache): SubscriptionUpdateResult {
+    fun updateConfigViaSub(it: SubscriptionCache, reschedule: Boolean = true): SubscriptionUpdateResult {
         try {
             // Check if disabled
             if (!it.subscription.enabled) {
@@ -539,21 +540,21 @@ object AngConfigManager {
                 return SubscriptionUpdateResult(failureCount = 1)
             }
 
-            val count = parseConfigViaSub(configText, it.guid, false)
-            if (count > 0) {
-                it.subscription.lastUpdated = System.currentTimeMillis()
-                // Replaced on every successful update so the box disappears if the panel stops sending the headers.
-                it.subscription.usageInfo = usageInfo
-                MmkvManager.encodeSubscription(it.guid, it.subscription)
-                LogUtil.i(AppConfig.TAG, "Subscription updated: ${it.subscription.remarks}, $count configs")
-                return SubscriptionUpdateResult(
-                    configCount = count,
-                    successCount = 1
-                )
-            } else {
-                // Got response but no valid configs parsed
-                return SubscriptionUpdateResult(failureCount = 1)
+            val result = MmkvManager.withSubscriptionsLock {
+                val current = MmkvManager.decodeSubscription(it.guid)
+                if (current == null || current != it.subscription) {
+                    return@withSubscriptionsLock SubscriptionUpdateResult(skipCount = 1)
+                }
+                val count = parseConfigViaSub(configText, it.guid, false)
+                if (count <= 0) return@withSubscriptionsLock SubscriptionUpdateResult(failureCount = 1)
+                current.lastUpdated = System.currentTimeMillis()
+                current.usageInfo = usageInfo
+                MmkvManager.encodeSubscription(it.guid, current)
+                LogUtil.i(AppConfig.TAG, "Subscription updated: ${it.guid}, $count configs")
+                SubscriptionUpdateResult(configCount = count, successCount = 1)
             }
+            if (reschedule && result.successCount > 0) SubscriptionUpdater.syncOne(subId = it.guid)
+            return result
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Failed to update config via subscription", e)
             return SubscriptionUpdateResult(failureCount = 1)

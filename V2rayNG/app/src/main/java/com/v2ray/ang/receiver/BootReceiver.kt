@@ -9,6 +9,9 @@ import com.v2ray.ang.core.LauncherManager
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SubscriptionUpdater
 import com.v2ray.ang.util.LogUtil
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class BootReceiver : BroadcastReceiver() {
     /**
@@ -45,6 +48,17 @@ class BootReceiver : BroadcastReceiver() {
             }
         }
 
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                SubscriptionUpdater.sync(context)
+            } catch (error: Exception) {
+                LogUtil.e(AppConfig.TAG, "Could not schedule subscription refresh after $action", error)
+            } finally {
+                pending.finish()
+            }
+        }
+
         if (!MmkvManager.decodeStartOnBoot()) {
             LogUtil.i(AppConfig.TAG, "BootReceiver: Auto-start on boot is disabled")
             return
@@ -57,6 +71,5 @@ class BootReceiver : BroadcastReceiver() {
 
         LogUtil.i(AppConfig.TAG, "BootReceiver: Starting V2Ray service")
         LauncherManager.startService(context)
-        SubscriptionUpdater.sync(context)
     }
 }

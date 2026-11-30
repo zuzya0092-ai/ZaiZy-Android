@@ -665,7 +665,7 @@ object MmkvManager {
      *
      * @param subid The subscription ID.
      */
-    fun removeSubscription(subid: String) {
+    fun removeSubscription(subid: String) = withSubscriptionsLock {
         subStorage.remove(subid)
         val subsList = decodeSubsList()
         subsList.remove(subid)
@@ -680,7 +680,7 @@ object MmkvManager {
      * @param guid The subscription GUID.
      * @param subItem The subscription item.
      */
-    fun encodeSubscription(guid: String, subItem: SubscriptionItem) {
+    fun encodeSubscription(guid: String, subItem: SubscriptionItem) = withSubscriptionsLock {
         val key = guid.ifBlank { Utils.getUuid() }
         subStorage.encode(key, JsonUtil.toJson(subItem))
 
@@ -688,6 +688,18 @@ object MmkvManager {
         if (!subsList.contains(key)) {
             subsList.add(key)
             encodeSubsList(subsList)
+        }
+    }
+
+    internal fun <T> withSubscriptionsLock(block: () -> T): T {
+        if (Thread.holdsLock(subStorage)) return block()
+        return synchronized(subStorage) {
+            subStorage.lock()
+            try {
+                block()
+            } finally {
+                subStorage.unlock()
+            }
         }
     }
 

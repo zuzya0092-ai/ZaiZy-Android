@@ -97,7 +97,7 @@ class SubscriptionUpdateService : Service() {
             updateSemaphore.withPermit {
                 try {
                     message.subIds.forEach { subId ->
-                        updateSingle(subId, message.forcedUpdate)
+                        updateSingle(subId, message.forcedUpdate, message.postProcessOnly)
                     }
                 } catch (e: Exception) {
                     LogUtil.e(AppConfig.TAG, "SubscriptionUpdateService update failed", e)
@@ -111,7 +111,7 @@ class SubscriptionUpdateService : Service() {
         }
     }
 
-    private suspend fun updateSingle(subId: String, forcedUpdate: Boolean) {
+    private suspend fun updateSingle(subId: String, forcedUpdate: Boolean, postProcessOnly: Boolean) {
         val subItem = MmkvManager.decodeSubscription(subId) ?: return
         if (!subItem.enabled || subItem.url.isEmpty()) {
             return
@@ -126,7 +126,7 @@ class SubscriptionUpdateService : Service() {
             content = getString(R.string.subscription_update_updating, subItem.remarks)
         )
 
-        if (forcedUpdate || MmkvManager.decodeSettingsBool(AppConfig.PREF_UPDATE_SUBSCRIPTION, false)) {
+        if (!postProcessOnly && (forcedUpdate || MmkvManager.decodeSettingsBool(AppConfig.PREF_UPDATE_SUBSCRIPTION, false))) {
             AngConfigManager.updateConfigViaSub(sub)
         }
 
